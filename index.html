@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#2e7d4f" />
+    <title>所持品・断捨離アプリ 公開版</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="所持品" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
+    <link rel="manifest" href="assets/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f8f0;
+        --surface: #ffffff;
+        --surface-2: #eef4e7;
+        --ink: #22392a;
+        --muted: #63755f;
+        --line: #dce7d4;
+        --accent: #2e9e5b;
+        --accent-deep: #1f7a43;
+        --accent-soft: #e2f3e4;
+        --sun: #f2b13c;
+        --sun-soft: #fdf0d3;
+        --coral: #dd5f3d;
+        --coral-soft: #fbe7df;
+        --shadow: 0 2px 10px rgba(46, 90, 50, 0.10);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131a14;
+          --surface: #1e2a20;
+          --surface-2: #27382a;
+          --ink: #e9f2e6;
+          --muted: #a3b5a0;
+          --line: #35473a;
+          --accent: #4cc276;
+          --accent-deep: #7fd79c;
+          --accent-soft: #24402c;
+          --sun: #f2b13c;
+          --sun-soft: #40351c;
+          --coral: #ef8261;
+          --coral-soft: #46291f;
+          --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        line-height: 1.55;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+      :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 16px 14px 40px; }
+
+      /* ---- summary band ---- */
+      .summary {
+        background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+      }
+      .summary-row { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; }
+      .stat .num { font-size: 2.4rem; font-weight: 900; line-height: 1; color: var(--accent-deep); }
+      .stat .num small { font-size: 1rem; font-weight: 700; margin-left: 2px; }
+      .stat .label { font-size: 0.85rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
+      .stat.released .num { color: var(--coral); }
+      .summary-msg { margin: 12px 0 0; font-size: 0.95rem; }
+      .genre-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+      .genre-counts span {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        padding: 3px 10px; font-size: 0.8rem; font-weight: 700; color: var(--muted);
+      }
+      .genre-counts span b { color: var(--ink); }
+
+      /* ---- controls ---- */
+      .controls { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 12px 0 8px; }
+      .search-row { display: flex; gap: 8px; }
+      .search-box { position: relative; flex: 1; }
+      .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; stroke: var(--muted); }
+      .search-box input {
+        width: 100%; padding: 10px 12px 10px 38px; border-radius: 12px;
+        border: 1.5px solid var(--line); background: var(--surface); font-size: 1rem;
+      }
+      .add-btn {
+        border: none; border-radius: 12px; background: var(--accent); color: #fff;
+        font-weight: 900; padding: 10px 16px; white-space: nowrap; box-shadow: var(--shadow);
+      }
+      .add-btn:active { background: var(--accent-deep); }
+      .tabs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+      .tab {
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--muted);
+        border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.92rem;
+      }
+      .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .tab .cnt { font-size: 0.78rem; opacity: 0.85; margin-left: 3px; }
+      .genre-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .gchip {
+        border: 1.5px solid var(--line); background: transparent; color: var(--muted);
+        border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; font-weight: 700; min-height: 2.25rem;
+      }
+      .gchip[aria-pressed="true"] { background: var(--sun-soft); border-color: var(--sun); color: var(--ink); }
+
+      /* ---- item grid ---- */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; margin-top: 8px; }
+      @media (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; text-align: left;
+      }
+      .card-photo { position: relative; background: #fff; aspect-ratio: 4 / 3; width: 100%; border: none; padding: 0; display: block; cursor: pointer; }
+      .card-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .card-photo .no-photo {
+        width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px;
+        align-items: center; justify-content: center; color: var(--muted); font-size: 0.8rem; font-weight: 700;
+        background: var(--surface-2);
+      }
+      .card-photo .no-photo svg { width: 34px; height: 34px; stroke: var(--muted); }
+      .badge-mercari {
+        position: absolute; top: 8px; left: 8px; background: var(--sun); color: #4a3200;
+        font-size: 0.72rem; font-weight: 900; border-radius: 999px; padding: 2px 9px;
+      }
+      .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .card-name { font-weight: 900; font-size: 0.98rem; line-height: 1.35; word-break: break-word; }
+      .card-meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+      .card-meta .genre { color: var(--accent-deep); font-weight: 700; }
+      .seg { display: flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: auto; }
+      .seg button {
+        flex: 1; border: none; background: var(--surface); color: var(--muted);
+        font-size: 0.8rem; font-weight: 700; padding: 7px 2px; min-height: 2.25rem;
+      }
+      .seg button + button { border-left: 1.5px solid var(--line); }
+      .seg button.on-keep { background: var(--accent-soft); color: var(--accent-deep); }
+      .seg button.on-maybe { background: var(--sun-soft); color: #8a5d00; }
+      @media (prefers-color-scheme: dark) { .seg button.on-maybe { color: var(--sun); } }
+      .seg button.on-letgo { background: var(--coral-soft); color: var(--coral); }
+      .released-note { font-size: 0.8rem; color: var(--coral); font-weight: 700; }
+
+      .empty {
+        text-align: center; padding: 44px 16px; color: var(--muted);
+        background: var(--surface); border: 1.5px dashed var(--line); border-radius: var(--radius); margin-top: 8px;
+      }
+      .empty p { margin: 6px 0; }
+      .empty .big { font-size: 1.05rem; font-weight: 900; color: var(--ink); }
+
+      .data-note { margin-top: 28px; font-size: 0.8rem; color: var(--muted); text-align: center; }
+
+      /* ---- sheets / dialogs ---- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(20, 35, 22, 0.5); z-index: 50;
+        display: none; align-items: flex-end; justify-content: center;
+      }
+      .overlay.open { display: flex; }
+      .sheet {
+        background: var(--surface); width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto;
+        border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 640px) {
+        .overlay { align-items: center; }
+        .sheet { border-radius: 20px; }
+      }
+      .sheet h2 { margin: 0 0 12px; font-size: 1.2rem; font-weight: 900; }
+      .sheet .close-row { display: flex; justify-content: space-between; align-items: center; }
+      .icon-btn { border: none; background: var(--surface-2); border-radius: 999px; width: 40px; height: 40px; font-size: 1.1rem; line-height: 1; }
+      .detail-photo { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+      .detail-photo img { width: 100%; max-height: 320px; object-fit: contain; display: block; }
+      .photo-toggle { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+      .photo-toggle button {
+        border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px;
+        padding: 6px 14px; font-weight: 700; font-size: 0.88rem;
+      }
+      .photo-toggle button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .photo-toggle button:disabled { opacity: 0.45; cursor: default; }
+      .kv { margin: 14px 0 0; display: grid; grid-template-columns: 6.5em 1fr; row-gap: 7px; font-size: 0.95rem; }
+      .kv dt { color: var(--muted); font-weight: 700; }
+      .kv dd { margin: 0; word-break: break-word; white-space: pre-wrap; }
+      .detail-actions { display: grid; gap: 8px; margin-top: 18px; }
+      .btn {
+        border-radius: 12px; padding: 11px 14px; font-weight: 900; font-size: 0.98rem;
+        border: 1.5px solid var(--line); background: var(--surface); width: 100%;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btn.sun { background: var(--sun); border-color: var(--sun); color: #4a3200; }
+      .btn.danger { background: var(--coral); border-color: var(--coral); color: #fff; }
+      .btn.ghost-danger { color: var(--coral); border-color: var(--coral-soft); background: var(--coral-soft); }
+      .btn:disabled { opacity: 0.5; }
+      .draft-box { margin-top: 16px; background: var(--sun-soft); border: 1px solid var(--sun); border-radius: 14px; padding: 12px; }
+      .draft-box h3 { margin: 0 0 8px; font-size: 0.95rem; }
+      .draft-box label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-top: 10px; }
+      .draft-box textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface);
+        padding: 8px 10px; font-size: 0.92rem; margin-top: 4px;
+      }
+      .copy-btn { margin-top: 6px; border: 1.5px solid var(--accent); color: var(--accent-deep); background: var(--surface); border-radius: 999px; padding: 5px 16px; font-weight: 900; font-size: 0.88rem; }
+      .draft-note { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+
+      /* form */
+      .field { margin-top: 14px; }
+      .field label { display: block; font-weight: 900; font-size: 0.9rem; margin-bottom: 6px; }
+      .field label .req { color: var(--coral); }
+      .field input[type="text"], .field input[type="date"], .field select, .field textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface);
+        padding: 10px 12px; font-size: 1rem;
+      }
+      .field textarea { min-height: 76px; resize: vertical; }
+      .photo-pick {
+        border: 2px dashed var(--line); border-radius: 14px; padding: 12px; text-align: center; background: var(--surface-2);
+      }
+      .photo-pick img { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; background: #fff; display: block; margin: 0 auto 10px; }
+      .photo-pick .pick-btn {
+        display: inline-block; background: var(--accent); color: #fff; font-weight: 900;
+        border-radius: 999px; padding: 10px 20px; cursor: pointer; min-height: 2.5rem;
+      }
+      .photo-pick input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+      .radio-seg { display: flex; gap: 6px; }
+      .radio-seg label {
+        flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 10px;
+        padding: 9px 4px; font-weight: 700; cursor: pointer; margin: 0; font-size: 0.95rem;
+      }
+      .radio-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .radio-seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); font-weight: 900; }
+      .radio-seg label:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; }
+      .form-actions { display: grid; gap: 8px; margin-top: 20px; }
+
+      /* confirm dialog */
+      .dialog-overlay { align-items: center; }
+      .dialog {
+        background: var(--surface); border-radius: 18px; padding: 20px; width: calc(100% - 32px); max-width: 400px;
+      }
+      .dialog h2 { margin: 0 0 8px; font-size: 1.1rem; }
+      .dialog p { margin: 0 0 16px; font-size: 0.95rem; }
+      .dialog .row { display: flex; gap: 8px; }
+      .dialog .row .btn { flex: 1; }
+
+      /* toast */
+      .toast {
+        position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 11px 20px; border-radius: 999px; font-weight: 700;
+        font-size: 0.92rem; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 90;
+        max-width: calc(100% - 32px); text-align: center; box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .processing { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+      @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="summary" aria-label="所持品のまとめ">
+        <div class="summary-row">
+          <div class="stat">
+            <div class="num"><span id="stat-owned">0</span><small>点</small></div>
+            <div class="label">いま持っているもの</div>
+          </div>
+          <div class="stat released">
+            <div class="num"><span id="stat-released">0</span><small>点</small></div>
+            <div class="label">手放したもの</div>
+          </div>
+          <div class="stat">
+            <div class="num"><span id="stat-maybe">0</span><small>点</small></div>
+            <div class="label">迷い中</div>
+          </div>
+        </div>
+        <p class="summary-msg" id="summary-msg"></p>
+        <div class="genre-counts" id="genre-counts" aria-label="ジャンル別件数"></div>
+      </section>
+
+      <div class="controls">
+        <div class="search-row">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+            <input type="search" id="search" placeholder="名前・置き場所・メモで検索" aria-label="検索" />
+          </div>
+          <button class="add-btn" id="add-open" type="button">＋ 追加</button>
+        </div>
+        <div class="tabs" role="tablist" aria-label="表示切替">
+          <button class="tab" role="tab" data-tab="all" aria-selected="true" type="button">すべて<span class="cnt" data-cnt="all"></span></button>
+          <button class="tab" role="tab" data-tab="maybe" aria-selected="false" type="button">迷い中<span class="cnt" data-cnt="maybe"></span></button>
+          <button class="tab" role="tab" data-tab="letgo" aria-selected="false" type="button">手放す・出品<span class="cnt" data-cnt="letgo"></span></button>
+          <button class="tab" role="tab" data-tab="released" aria-selected="false" type="button">手放した<span class="cnt" data-cnt="released"></span></button>
+        </div>
+        <div class="genre-filter" id="genre-filter" aria-label="ジャンルで絞り込み"></div>
+      </div>
+
+      <section id="list-area" aria-live="polite"></section>
+
+      <p class="data-note">この公開版の記録は、この端末のブラウザの中に保存されます（Muse内版とは別の記録です）。</p>
+    </main>
+
+    <!-- detail sheet -->
+    <div class="overlay" id="detail-overlay">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+        <div class="close-row">
+          <h2 id="detail-name"></h2>
+          <button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button>
+        </div>
+        <div id="detail-body"></div>
+      </div>
+    </div>
+
+    <!-- form sheet -->
+    <div class="overlay" id="form-overlay">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="form-title">
+        <div class="close-row">
+          <h2 id="form-title">アイテムを追加</h2>
+          <button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button>
+        </div>
+        <form id="item-form">
+          <div class="field">
+            <label>写真</label>
+            <div class="photo-pick">
+              <img id="form-photo-preview" alt="選択した写真のプレビュー" hidden />
+              <label class="pick-btn" for="form-photo">写真を撮る・選ぶ</label>
+              <input type="file" id="form-photo" accept="image/*" />
+              <div class="photo-toggle" id="form-photo-toggle" hidden>
+                <button type="button" id="form-show-orig" aria-pressed="true">元の写真</button>
+                <button type="button" id="form-show-white" aria-pressed="false">白背景に加工</button>
+              </div>
+              <p class="processing" id="form-photo-status"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-name">名前 <span class="req">*必須</span></label>
+            <input type="text" id="f-name" required maxlength="80" placeholder="例：登山用バックパック" />
+          </div>
+          <div class="field">
+            <label for="f-genre">ジャンル</label>
+            <select id="f-genre"></select>
+          </div>
+          <div class="field">
+            <label for="f-place">置き場所</label>
+            <input type="text" id="f-place" maxlength="60" placeholder="例：クローゼット、玄関、本棚" />
+          </div>
+          <div class="field">
+            <label for="f-lastused">最後に使った日</label>
+            <input type="date" id="f-lastused" />
+          </div>
+          <div class="field">
+            <label>判断</label>
+            <div class="radio-seg" id="f-decision">
+              <label><input type="radio" name="decision" value="keep" checked />残す</label>
+              <label><input type="radio" name="decision" value="maybe" />迷い中</label>
+              <label><input type="radio" name="decision" value="letgo" />手放す</label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-memo">メモ</label>
+            <textarea id="f-memo" maxlength="500" placeholder="状態、買った理由、思い出など"></textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" type="submit" id="form-save">保存する</button>
+            <button class="btn ghost-danger" type="button" id="form-delete" hidden>このアイテムを完全に削除</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- confirm dialog -->
+    <div class="overlay dialog-overlay" id="confirm-overlay">
+      <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button class="btn" type="button" id="confirm-cancel">やめる</button>
+          <button class="btn danger" type="button" id="confirm-ok">手放す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      var GENRES = ["衣類", "家電・ガジェット", "本・教材", "キッチン用品", "家具", "日用品", "趣味のもの", "書類", "その他"];
+      var DECISION_LABEL = { keep: "残す", maybe: "迷い中", letgo: "手放す" };
+      var LS_KEY = "shojihin-kokai-v1";
+
+      var state = {
+        items: [],
+        tab: "all",
+        genre: "all",
+        query: "",
+        detailId: null,
+        editingId: null,
+        formPhoto: null, /* {orig, white, useWhite} while the form is open */
+        confirmAction: null
+      };
+
+      function uid() {
+        return "it" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+      function todayStr() {
+        var d = new Date();
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+      function fmtDate(s) {
+        if (!s) return "";
+        var p = s.split("-");
+        if (p.length !== 3) return s;
+        return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      /* ---------- storage ---------- */
+      function save() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, items: state.items }));
+        } catch (e) {
+          toast("保存できませんでした。写真の容量がいっぱいかもしれません");
+        }
+      }
+      function load() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && Array.isArray(data.items)) { state.items = data.items; return; }
+          }
+        } catch (e) { /* fall through to seed */ }
+        state.items = [{
+          id: "seed-norvan14",
+          name: "アークテリクス NORVAN 14 バックパック",
+          genre: "趣味のもの",
+          place: "",
+          lastUsed: "",
+          decision: "keep",
+          memo: "",
+          photoOrig: "assets/norvan14.jpg",
+          photoWhite: "",
+          useWhite: false,
+          status: "owned",
+          releasedAt: "",
+          mercari: false,
+          mercariTitle: "",
+          mercariDesc: "",
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        }];
+        save();
+      }
+      function findItem(id) {
+        for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
+        return null;
+      }
+      function photoSrc(item) {
+        if (item.useWhite && item.photoWhite) return item.photoWhite;
+        return item.photoOrig || "";
+      }
+
+      /* ---------- image handling ---------- */
+      function loadImage(src) {
+        return new Promise(function (resolve, reject) {
+          var img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+      function fileToDataURL(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            loadImage(reader.result).then(function (img) {
+              var max = 1200;
+              var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+              var w = Math.round(img.naturalWidth * scale);
+              var h = Math.round(img.naturalHeight * scale);
+              var c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              resolve(c.toDataURL("image/jpeg", 0.85));
+            }, reject);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      /* Whiten the background connected to the photo's edges.
+         Only the brightness is lifted toward white; the object's own
+         colors, material and condition are left untouched. */
+      function whitenBackground(dataURL) {
+        return loadImage(dataURL).then(function (img) {
+          var max = 1000;
+          var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+          var w = Math.round(img.naturalWidth * scale);
+          var h = Math.round(img.naturalHeight * scale);
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          var ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          var imageData = ctx.getImageData(0, 0, w, h);
+          var d = imageData.data;
+          var n = w * h;
+          /* background color = average of the four corner patches */
+          var br = 0, bgc = 0, bb = 0, cnt = 0;
+          var patches = [[0, 0], [w - 10, 0], [0, h - 10], [w - 10, h - 10]];
+          patches.forEach(function (p) {
+            for (var y = p[1]; y < Math.min(p[1] + 10, h); y++) {
+              for (var x = p[0]; x < Math.min(p[0] + 10, w); x++) {
+                var i = (y * w + x) * 4;
+                br += d[i]; bgc += d[i + 1]; bb += d[i + 2]; cnt++;
+              }
+            }
+          });
+          br /= cnt; bgc /= cnt; bb /= cnt;
+          function dist(idx) {
+            var i = idx * 4;
+            var dr = d[i] - br, dg = d[i + 1] - bgc, db = d[i + 2] - bb;
+            return Math.sqrt(dr * dr + dg * dg + db * db);
+          }
+          var T_HARD = 30, T_SOFT = 78;
+          var visited = new Uint8Array(n);
+          var stack = [];
+          function push(idx) {
+            if (!visited[idx] && dist(idx) < T_SOFT) { visited[idx] = 1; stack.push(idx); }
+          }
+          var x, y;
+          for (x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+          for (y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+          while (stack.length) {
+            var cur = stack.pop();
+            var cx = cur % w, cy = (cur - cx) / w;
+            if (cx > 0) push(cur - 1);
+            if (cx < w - 1) push(cur + 1);
+            if (cy > 0) push(cur - w);
+            if (cy < h - 1) push(cur + w);
+          }
+          for (var idx = 0; idx < n; idx++) {
+            if (!visited[idx]) continue;
+            var dd = dist(idx);
+            var f = dd <= T_HARD ? 1 : 1 - (dd - T_HARD) / (T_SOFT - T_HARD);
+            f = 0.35 + 0.65 * f; /* keep a hint of shadow so it doesn't look pasted */
+            var i4 = idx * 4;
+            d[i4]     = d[i4]     + (255 - d[i4]) * f;
+            d[i4 + 1] = d[i4 + 1] + (255 - d[i4 + 1]) * f;
+            d[i4 + 2] = d[i4 + 2] + (255 - d[i4 + 2]) * f;
+          }
+          ctx.putImageData(imageData, 0, 0);
+          return c.toDataURL("image/jpeg", 0.88);
+        });
+      }
+
+      /* ---------- toast ---------- */
+      var toastTimer = null;
+      function toast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+      }
+
+      /* ---------- rendering ---------- */
+      function ownedItems() { return state.items.filter(function (i) { return i.status === "owned"; }); }
+      function releasedItems() { return state.items.filter(function (i) { return i.status === "released"; }); }
+
+      function visibleItems() {
+        var list;
+        if (state.tab === "released") list = releasedItems();
+        else if (state.tab === "maybe") list = ownedItems().filter(function (i) { return i.decision === "maybe"; });
+        else if (state.tab === "letgo") list = ownedItems().filter(function (i) { return i.decision === "letgo" || i.mercari; });
+        else list = ownedItems();
+        if (state.genre !== "all") list = list.filter(function (i) { return i.genre === state.genre; });
+        if (state.query) {
+          var q = state.query.toLowerCase();
+          list = list.filter(function (i) {
+            return (i.name + " " + i.place + " " + i.memo + " " + i.genre).toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        list.sort(function (a, b) {
+          if (state.tab === "released") return String(b.releasedAt).localeCompare(String(a.releasedAt));
+          return b.updatedAt - a.updatedAt;
+        });
+        return list;
+      }
+
+      function renderSummary() {
+        var owned = ownedItems(), released = releasedItems();
+        document.getElementById("stat-owned").textContent = owned.length;
+        document.getElementById("stat-released").textContent = released.length;
+        document.getElementById("stat-maybe").textContent = owned.filter(function (i) { return i.decision === "maybe"; }).length;
+        var msg = document.getElementById("summary-msg");
+        if (released.length > 0) {
+          msg.textContent = "これまで" + released.length + "点手放しました。少しずつ、すっきりしてきましたね。";
+        } else if (owned.length === 0) {
+          msg.textContent = "まずは写真を撮って、持っているものを登録してみましょう。";
+        } else {
+          msg.textContent = "写真で見える化すると、判断がぐっと楽になります。迷ったら「迷い中」に入れておけばOKです。";
+        }
+        var gc = document.getElementById("genre-counts");
+        gc.innerHTML = GENRES.map(function (g) {
+          var c = owned.filter(function (i) { return i.genre === g; }).length;
+          return "<span>" + esc(g) + " <b>" + c + "</b></span>";
+        }).join("");
+        document.querySelector('[data-cnt="all"]').textContent = "（" + owned.length + "）";
+        document.querySelector('[data-cnt="maybe"]').textContent = "（" + owned.filter(function (i) { return i.decision === "maybe"; }).length + "）";
+        document.querySelector('[data-cnt="letgo"]').textContent = "（" + owned.filter(function (i) { return i.decision === "letgo" || i.mercari; }).length + "）";
+        document.querySelector('[data-cnt="released"]').textContent = "（" + released.length + "）";
+      }
+
+      function renderGenreFilter() {
+        var gf = document.getElementById("genre-filter");
+        var html = '<button type="button" class="gchip" data-genre="all" aria-pressed="' + (state.genre === "all") + '">全部</button>';
+        GENRES.forEach(function (g) {
+          html += '<button type="button" class="gchip" data-genre="' + esc(g) + '" aria-pressed="' + (state.genre === g) + '">' + esc(g) + "</button>";
+        });
+        gf.innerHTML = html;
+      }
+
+      function segHTML(item) {
+        function btn(v) {
+          var on = item.decision === v ? ' class="on-' + v + '"' : "";
+          return '<button type="button" data-decision="' + v + '" data-id="' + item.id + '"' + on + ">" + DECISION_LABEL[v] + "</button>";
+        }
+        return '<div class="seg" role="group" aria-label="判断">' + btn("keep") + btn("maybe") + btn("letgo") + "</div>";
+      }
+
+      function renderList() {
+        var area = document.getElementById("list-area");
+        var list = visibleItems();
+        if (!list.length) {
+          var texts = {
+            all: ["まだアイテムがありません", "「＋ 追加」から、写真と一緒に登録してみましょう。"],
+            maybe: ["迷い中のアイテムはありません", "迷ったら、カードの「迷い中」ボタンでここに入れておけます。"],
+            letgo: ["手放す・出品予定のアイテムはありません", "手放すと決めたものや、メルカリ出品予定のものがここに並びます。"],
+            released: ["手放したアイテムはまだありません", "手放したものは記録としてここに残ります。"]
+          };
+          var t = texts[state.tab];
+          if (state.query || state.genre !== "all") t = ["見つかりませんでした", "検索やジャンルの絞り込みを変えてみてください。"];
+          area.innerHTML = '<div class="empty"><p class="big">' + t[0] + '</p><p>' + t[1] + "</p></div>";
+          return;
+        }
+        var html = '<div class="grid">';
+        list.forEach(function (item) {
+          var src = photoSrc(item);
+          html += '<article class="card">';
+          html += '<button type="button" class="card-photo" data-open="' + item.id + '" aria-label="' + esc(item.name) + 'の詳細を開く">';
+          if (src) html += '<img src="' + esc(src) + '" alt="' + esc(item.name) + '" loading="lazy" />';
+          else html += '<span class="no-photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.2-2h4.6L15.5 6"/></svg>写真なし</span>';
+          if (item.mercari && item.status === "owned") html += '<span class="badge-mercari">出品予定</span>';
+          html += "</button>";
+          html += '<div class="card-body">';
+          html += '<div class="card-name">' + esc(item.name) + "</div>";
+          html += '<div class="card-meta"><span class="genre">' + esc(item.genre) + "</span>";
+          if (item.place) html += "<span>" + esc(item.place) + "</span>";
+          if (item.lastUsed) html += "<span>最終使用 " + fmtDate(item.lastUsed) + "</span>";
+          html += "</div>";
+          if (item.status === "released") {
+            html += '<div class="released-note">' + fmtDate(item.releasedAt) + "に手放しました</div>";
+          } else {
+            html += segHTML(item);
+          }
+          html += "</div></article>";
+        });
+        html += "</div>";
+        area.innerHTML = html;
+      }
+
+      function render() {
+        renderSummary();
+        renderGenreFilter();
+        renderList();
+      }
+
+/* ---------- mercari draft ---------- */
+function genMercariTitle(item) {
+var t = item.name;
+if (t.length > 40) t = t.slice(0, 40);
+return t;
+}
+function genMercariDesc(item) {
+var lines = [];
+lines.push(item.name + " です。");
+lines.push("");
+lines.push("" + item.genre);
+if (item.memo) { lines.push(""); lines.push(item.memo);}
+lines.push("");
+lines.push("断捨離のため出品します。大切に使ってきたものなので、気に入っていただける方にお譲りできたら嬉しいです。");
+lines.push("ご質問があれば、お気軽にコメントください。");
+return lines.join("\n");
+}
+function copyText(text, okMsg) {
+function fallback() {
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+var ok = false;
+try { ok = document.execCommand("copy");} catch (e) { ok = false;}
+document.body.removeChild(ta);
+toast(ok? okMsg: "コピーできませんでした。長押しで選択してください");
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(function () { toast(okMsg);}, fallback);
+} else fallback();
+}
+
+/* ---------- detail sheet ---------- */
+function openOverlay(id) { document.getElementById(id).classList.add("open");}
+function closeOverlay(id) { document.getElementById(id).classList.remove("open");}
+
+function renderDetail() {
+var item = findItem(state.detailId);
+if (!item) { closeOverlay("detail-overlay"); return;}
+document.getElementById("detail-name").textContent = item.name;
+var src = photoSrc(item);
+var html = "";
+if (src) {
+html += '<div class="detail-photo"><img src="' + esc(src) + '" alt="' + esc(item.name) + '" /></div>';
+html += '<div class="photo-toggle" role="group" aria-label="写真の表示">';
+html += '<button type="button" id="d-show-orig" aria-pressed="' + (!item.useWhite) + '">元の写真</button>';
+html += '<button type="button" id="d-show-white" aria-pressed="' + (item.useWhite) + '">' + (item.photoWhite? "白背景": "白背景に加工") + "</button>";
+html += '<span class="processing" id="d-photo-status"></span>';
+html += "</div>";
+}
+html += '<dl class="kv">';
+html += "<dt>ジャンル</dt><dd>" + esc(item.genre) + "</dd>";
+html += "<dt>判断</dt><dd>" + (item.status === "released"? "手放した": DECISION_LABEL[item.decision]) + "</dd>";
+html += "<dt>置き場所</dt><dd>" + (item.place? esc(item.place): "―") + "</dd>";
+html += "<dt>最後に使用</dt><dd>" + (item.lastUsed? fmtDate(item.lastUsed): "―") + "</dd>";
+if (item.memo) html += "<dt>メモ</dt><dd>" + esc(item.memo) + "</dd>";
+if (item.status === "released") html += "<dt>手放した日</dt><dd>" + fmtDate(item.releasedAt) + "</dd>";
+html += "</dl>";
+
+html += '<div class="detail-actions">';
+if (item.status === "owned") {
+html += '<div class="seg" role="group" aria-label="判断を変更">' +
+["keep", "maybe", "letgo"].map(function (v) {
+return '<button type="button" data-decision="' + v + '" data-id="' + item.id + '"' + (item.decision === v? ' class="on-' + v + '"': "") + ">" + DECISION_LABEL[v] + "</button>";
+}).join("") + "</div>";
+if (!item.mercari) {
+html += '<button class="btn sun" type="button" id="d-mercari">メルカリに出品する</button>';
+}
+html += '<button class="btn" type="button" id="d-edit">編集する</button>';
+html += '<button class="btn danger" type="button" id="d-release">捨てる（手放す）</button>';
+} else {
+html += '<button class="btn primary" type="button" id="d-restore">所持品に戻す</button>';
+html += '<button class="btn ghost-danger" type="button" id="d-delete">記録を完全に削除</button>';
+}
+html += "</div>";
+
+if (item.mercari && item.status === "owned") {
+html += '<div class="draft-box"><h3>メルカリ出品の下書き（出品予定）</h3>';
+html += '<label for="d-mtitle">タイトル案</label>';
+html += '<textarea id="d-mtitle" rows="2" maxlength="40">' + esc(item.mercariTitle || genMercariTitle(item)) + "</textarea>";
+html += '<button class="copy-btn" type="button" id="d-copy-title">タイトルをコピー</button>';
+html += '<label for="d-mdesc">説明文の下書き</label>';
+html += '<textarea id="d-mdesc" rows="7" maxlength="1000">' + esc(item.mercariDesc || genMercariDesc(item)) + "</textarea>";
+html += '<button class="copy-btn" type="button" id="d-copy-desc">説明文をコピー</button>';
+html += '<p class="draft-note">このアプリでは下書きまでです。実際に出品するときは、コピーした文章をメルカリの出品画面に貼ってください。下書きはこのまま編集もできます。</p>';
+html += "</div>";
+}
+document.getElementById("detail-body").innerHTML = html;
+bindDetail(item);
+}
+
+function bindDetail(item) {
+var origBtn = document.getElementById("d-show-orig");
+var whiteBtn = document.getElementById("d-show-white");
+if (origBtn) origBtn.addEventListener("click", function () {
+item.useWhite = false; item.updatedAt = Date.now(); save(); render(); renderDetail();
+});
+if (whiteBtn) whiteBtn.addEventListener("click", function () {
+if (item.photoWhite) {
+item.useWhite = true; item.updatedAt = Date.now(); save(); render(); renderDetail();
+return;
+}
+var st = document.getElementById("d-photo-status");
+st.textContent = "加工中…";
+whiteBtn.disabled = true;
+whitenBackground(item.photoOrig).then(function (white) {
+item.photoWhite = white; item.useWhite = true; item.updatedAt = Date.now();
+save(); render(); renderDetail();
+toast("白背景に加工しました");
+}).catch(function () {
+st.textContent = "加工できませんでした";
+whiteBtn.disabled = false;
+});
+});
+var editBtn = document.getElementById("d-edit");
+if (editBtn) editBtn.addEventListener("click", function () {
+closeOverlay("detail-overlay");
+openForm(item);
+});
+var mercariBtn = document.getElementById("d-mercari");
+if (mercariBtn) mercariBtn.addEventListener("click", function () {
+item.mercari = true;
+item.decision = "letgo";
+if (!item.mercariTitle) item.mercariTitle = genMercariTitle(item);
+if (!item.mercariDesc) item.mercariDesc = genMercariDesc(item);
+item.updatedAt = Date.now();
+save(); render(); renderDetail();
+toast("出品予定にしました。下書きを作りました");
+});
+var releaseBtn = document.getElementById("d-release");
+if (releaseBtn) releaseBtn.addEventListener("click", function () {
+askConfirm(
+"「" + item.name + "」を手放しますか？",
+"削除ではなく「手放した」記録として残ります。所持品の総数が1点減ります。",
+"手放す",
+function () {
+item.status = "released";
+item.releasedAt = todayStr();
+item.updatedAt = Date.now();
+save(); render(); renderDetail();
+toast("手放しました。おつかれさまです");
+}
+);
+});
+var restoreBtn = document.getElementById("d-restore");
+if (restoreBtn) restoreBtn.addEventListener("click", function () {
+item.status = "owned";
+item.releasedAt = "";
+item.updatedAt = Date.now();
+save(); render(); renderDetail();
+toast("所持品に戻しました");
+});
+var deleteBtn = document.getElementById("d-delete");
+if (deleteBtn) deleteBtn.addEventListener("click", function () {
+askConfirm(
+"記録を完全に削除しますか？",
+"「" + item.name + "」の記録と写真が消えます。元には戻せません。",
+"削除する",
+function () {
+state.items = state.items.filter(function (i) { return i.id!== item.id;});
+save(); render();
+closeOverlay("detail-overlay");
+toast("削除しました");
+}
+);
+});
+var mt = document.getElementById("d-mtitle");
+var md = document.getElementById("d-mdesc");
+if (mt) mt.addEventListener("change", function () { item.mercariTitle = mt.value; save();});
+if (md) md.addEventListener("change", function () { item.mercariDesc = md.value; save();});
+var ct = document.getElementById("d-copy-title");
+var cd = document.getElementById("d-copy-desc");
+if (ct) ct.addEventListener("click", function () { copyText(mt.value, "タイトルをコピーしました");});
+if (cd) cd.addEventListener("click", function () { copyText(md.value, "説明文をコピーしました");});
+}
+
+function openDetail(id) {
+state.detailId = id;
+renderDetail();
+openOverlay("detail-overlay");
+}
+
+/* ---------- confirm dialog ---------- */
+function askConfirm(title, text, okLabel, action) {
+document.getElementById("confirm-title").textContent = title;
+document.getElementById("confirm-text").textContent = text;
+document.getElementById("confirm-ok").textContent = okLabel;
+state.confirmAction = action;
+openOverlay("confirm-overlay");
+}
+document.getElementById("confirm-cancel").addEventListener("click", function () {
+state.confirmAction = null;
+closeOverlay("confirm-overlay");
+});
+document.getElementById("confirm-ok").addEventListener("click", function () {
+var a = state.confirmAction;
+state.confirmAction = null;
+closeOverlay("confirm-overlay");
+if (a) a();
+});
+
+/* ---------- form ---------- */
+function fillGenreSelect(selected) {
+var sel = document.getElementById("f-genre");
+sel.innerHTML = GENRES.map(function (g) {
+return '<option value="' + esc(g) + '"' + (g === selected? " selected": "") + ">" + esc(g) + "</option>";
+}).join("");
+}
+function updateFormPhotoUI() {
+var fp = state.formPhoto;
+var preview = document.getElementById("form-photo-preview");
+var toggle = document.getElementById("form-photo-toggle");
+var status = document.getElementById("form-photo-status");
+if (!fp ||!fp.orig) {
+preview.hidden = true; toggle.hidden = true; status.textContent = "";
+return;
+}
+preview.hidden = false;
+preview.src = fp.useWhite && fp.white? fp.white: fp.orig;
+toggle.hidden = false;
+document.getElementById("form-show-orig").setAttribute("aria-pressed", String(!fp.useWhite));
+var whiteBtn = document.getElementById("form-show-white");
+whiteBtn.setAttribute("aria-pressed", String(fp.useWhite));
+whiteBtn.textContent = fp.white? "白背景": "白背景に加工";
+if (!status.dataset.busy) status.textContent = fp.useWhite? "白背景で表示中（物の色や状態はそのままです）": "";
+}
+function openForm(item) {
+state.editingId = item? item.id: null;
+document.getElementById("form-title").textContent = item? "アイテムを編集": "アイテムを追加";
+document.getElementById("form-save").textContent = item? "変更を保存": "追加する";
+document.getElementById("form-delete").hidden =!item;
+document.getElementById("f-name").value = item? item.name: "";
+fillGenreSelect(item? item.genre: "その他");
+document.getElementById("f-place").value = item? item.place: "";
+document.getElementById("f-lastused").value = item? item.lastUsed: "";
+document.getElementById("f-memo").value = item? item.memo: "";
+var dec = item? item.decision: "keep";
+document.querySelectorAll('#f-decision input[name="decision"]').forEach(function (r) {
+r.checked = r.value === dec;
+});
+document.getElementById("form-photo").value = "";
+state.formPhoto = item && item.photoOrig
+? { orig: item.photoOrig, white: item.photoWhite || "", useWhite:!!item.useWhite}
+: { orig: "", white: "", useWhite: false};
+updateFormPhotoUI();
+openOverlay("form-overlay");
+}
+
+document.getElementById("form-photo").addEventListener("change", function (ev) {
+var file = ev.target.files && ev.target.files[0];
+if (!file) return;
+var status = document.getElementById("form-photo-status");
+status.textContent = "読み込み中…";
+fileToDataURL(file).then(function (dataURL) {
+state.formPhoto = { orig: dataURL, white: "", useWhite: false};
+status.textContent = "";
+updateFormPhotoUI();
+}).catch(function () {
+status.textContent = "写真を読み込めませんでした";
+});
+});
+document.getElementById("form-show-orig").addEventListener("click", function () {
+if (!state.formPhoto) return;
+state.formPhoto.useWhite = false;
+updateFormPhotoUI();
+});
+document.getElementById("form-show-white").addEventListener("click", function () {
+var fp = state.formPhoto;
+if (!fp ||!fp.orig) return;
+if (fp.white) { fp.useWhite = true; updateFormPhotoUI(); return;}
+var status = document.getElementById("form-photo-status");
+status.dataset.busy = "1";
+status.textContent = "白背景に加工中…";
+whitenBackground(fp.orig).then(function (white) {
+fp.white = white; fp.useWhite = true;
+delete status.dataset.busy;
+updateFormPhotoUI();
+toast("白背景に加工しました");
+}).catch(function () {
+delete status.dataset.busy;
+status.textContent = "加工できませんでした";
+});
+});
+
+document.getElementById("item-form").addEventListener("submit", function (ev) {
+ev.preventDefault();
+var name = document.getElementById("f-name").value.trim();
+if (!name) { toast("名前を入力してください"); return;}
+var decision = document.querySelector('#f-decision input[name="decision"]:checked').value;
+var fp = state.formPhoto || { orig: "", white: "", useWhite: false};
+if (state.editingId) {
+var item = findItem(state.editingId);
+if (!item) return;
+item.name = name;
+item.genre = document.getElementById("f-genre").value;
+item.place = document.getElementById("f-place").value.trim();
+item.lastUsed = document.getElementById("f-lastused").value;
+item.memo = document.getElementById("f-memo").value.trim();
+item.decision = decision;
+item.photoOrig = fp.orig;
+item.photoWhite = fp.white;
+item.useWhite = fp.useWhite &&!!fp.white;
+item.updatedAt = Date.now();
+save(); render();
+closeOverlay("form-overlay");
+toast("保存しました");
+} else {
+var created = {
+id: uid(), name: name,
+genre: document.getElementById("f-genre").value,
+place: document.getElementById("f-place").value.trim(),
+lastUsed: document.getElementById("f-lastused").value,
+decision: decision,
+memo: document.getElementById("f-memo").value.trim(),
+photoOrig: fp.orig, photoWhite: fp.white, useWhite: fp.useWhite &&!!fp.white,
+status: "owned", releasedAt: "",
+mercari: false, mercariTitle: "", mercariDesc: "",
+createdAt: Date.now(), updatedAt: Date.now()
+};
+state.items.push(created);
+save(); render();
+closeOverlay("form-overlay");
+toast("追加しました");
+}
+state.editingId = null;
+state.formPhoto = null;
+});
+
+document.getElementById("form-delete").addEventListener("click", function () {
+var item = findItem(state.editingId);
+if (!item) return;
+askConfirm(
+"このアイテムを完全に削除しますか？",
+"「" + item.name + "」の記録と写真が消えます。手放した記録として残したい場合は「捨てる」を使ってください。",
+"削除する",
+function () {
+state.items = state.items.filter(function (i) { return i.id!== item.id;});
+save(); render();
+closeOverlay("form-overlay");
+state.editingId = null; state.formPhoto = null;
+toast("削除しました");
+}
+);
+});
+
+/* ---------- global events ---------- */
+document.getElementById("add-open").addEventListener("click", function () { openForm(null);});
+
+document.querySelectorAll(".tab").forEach(function (tab) {
+tab.addEventListener("click", function () {
+state.tab = tab.dataset.tab;
+document.querySelectorAll(".tab").forEach(function (t) {
+t.setAttribute("aria-selected", String(t === tab));
+});
+renderList();
+});
+});
+document.getElementById("genre-filter").addEventListener("click", function (ev) {
+var btn = ev.target.closest("[data-genre]");
+if (!btn) return;
+state.genre = btn.dataset.genre;
+renderGenreFilter();
+renderList();
+});
+document.getElementById("search").addEventListener("input", function (ev) {
+state.query = ev.target.value.trim();
+renderList();
+});
+document.getElementById("list-area").addEventListener("click", function (ev) {
+var decBtn = ev.target.closest("[data-decision]");
+if (decBtn) {
+var item = findItem(decBtn.dataset.id);
+if (item && item.status === "owned") {
+item.decision = decBtn.dataset.decision;
+if (item.decision!== "letgo") { /* 出品予定フラグはそのまま保持 */}
+item.updatedAt = Date.now();
+save(); render();
+}
+return;
+}
+var openBtn = ev.target.closest("[data-open]");
+if (openBtn) openDetail(openBtn.dataset.open);
+});
+document.getElementById("detail-overlay").addEventListener("click", function (ev) {
+var decBtn = ev.target.closest("[data-decision]");
+if (decBtn) {
+var item = findItem(decBtn.dataset.id);
+if (item && item.status === "owned") {
+item.decision = decBtn.dataset.decision;
+item.updatedAt = Date.now();
+save(); render(); renderDetail();
+}
+}
+});
+document.querySelectorAll("[data-close]").forEach(function (btn) {
+btn.addEventListener("click", function () {
+btn.closest(".overlay").classList.remove("open");
+});
+});
+document.querySelectorAll(".overlay").forEach(function (ov) {
+ov.addEventListener("click", function (ev) {
+if (ev.target === ov) ov.classList.remove("open");
+});
+});
+document.addEventListener("keydown", function (ev) {
+if (ev.key === "Escape") {
+document.querySelectorAll(".overlay.open").forEach(function (ov) { ov.classList.remove("open");});
+state.confirmAction = null;
+}
+});
+
+/* ---------- init ---------- */
+load();
+render();
+</script>
+</body>
+</html>
